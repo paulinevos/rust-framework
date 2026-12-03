@@ -44,6 +44,7 @@ pub mod task;
 #[doc(hidden)]
 pub mod testing;
 pub mod time;
+#[cfg(any(not(target_os = "espidf"), feature = "tls"))]
 #[doc(hidden)]
 pub mod tls;
 #[doc(hidden)]

@@ -52,6 +52,11 @@ jobs:
       - name: Check with --no-default-features
         run: cargo check --no-default-features --all-targets
 
+      - name: Run an isolated core consumer without default features
+        run: |
+          cp Cargo.lock tests/fixtures/core-consumer/Cargo.lock
+          cargo run --manifest-path tests/fixtures/core-consumer/Cargo.toml --target-dir target
+
   unit-and-doctests:
     name: Unit & doctests
     runs-on: ubuntu-latest

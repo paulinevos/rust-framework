@@ -1,4 +1,7 @@
+#[cfg(target_has_atomic = "64")]
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(not(target_has_atomic = "64"))]
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use jiff::tz::TimeZone;
@@ -63,12 +66,20 @@ pub fn utc(time: SystemTime) -> ZonedDateTime {
 #[derive(Debug, Default)]
 pub struct Clock {
     // Nanoseconds since the epoch plus one, so `0` means running and the clock can stop at the epoch...
+    #[cfg(target_has_atomic = "64")]
     stopped_at: AtomicU64,
+    #[cfg(not(target_has_atomic = "64"))]
+    stopped_at: Mutex<u64>,
 }
 
 impl Clock {
     pub fn now(&self) -> SystemTime {
-        match self.stopped_at.load(Ordering::Relaxed) {
+        #[cfg(target_has_atomic = "64")]
+        let stored = self.stopped_at.load(Ordering::Relaxed);
+        #[cfg(not(target_has_atomic = "64"))]
+        let stored = *self.stopped_at.lock().unwrap_or_else(PoisonError::into_inner);
+
+        match stored {
             0 => SystemTime::now(),
             stored => UNIX_EPOCH + Duration::from_nanos(stored - 1),
         }
@@ -87,7 +98,12 @@ impl Clock {
             },
         };
 
+        #[cfg(target_has_atomic = "64")]
         self.stopped_at.store(stored, Ordering::Relaxed);
+        #[cfg(not(target_has_atomic = "64"))]
+        {
+            *self.stopped_at.lock().unwrap_or_else(PoisonError::into_inner) = stored;
+        }
     }
 }
 

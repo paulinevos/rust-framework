@@ -17,6 +17,7 @@ name = "laravel"
 doc = false
 
 [features]
+tls = ["dep:rustls"]
 database = ["dep:sqlx"]
 database-mysql = ["database", "sqlx/mysql"]
 database-postgres = ["database", "sqlx/postgres"]
@@ -54,13 +55,11 @@ opentelemetry = { workspace = true, optional = true }
 opentelemetry_sdk = { workspace = true, optional = true }
 pluralizer.workspace = true
 regex.workspace = true
-rustls.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 sqlx = { workspace = true, optional = true }
 thiserror.workspace = true
-tokio.workspace = true
 tracing.workspace = true
 tracing-opentelemetry = { workspace = true, optional = true }
 tracing-subscriber.workspace = true
@@ -69,6 +68,14 @@ ulid.workspace = true
 uuid.workspace = true
 zeroize.workspace = true
 bcrypt.workspace = true
+
+[target.'cfg(not(target_os = "espidf"))'.dependencies]
+rustls.workspace = true
+tokio.workspace = true
+
+[target.'cfg(target_os = "espidf")'.dependencies]
+rustls = { workspace = true, optional = true }
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 
 [dev-dependencies]
 # The examples in this crate's docs use the whole framework, as an application does. `scripts/rustdoc` compiles them
